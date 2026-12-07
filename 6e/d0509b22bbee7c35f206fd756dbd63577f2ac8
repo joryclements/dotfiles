@@ -1,0 +1,21 @@
+README.md
+  s_2b0f278cd4e665::t_f49ab0b88b6c82 22-27,34-38
+install.sh
+  s_2b0f278cd4e665::t_1f767628daeb11 43-46,48-50,52-53,55-60,72-144,197-204,206-209,220,227-229,244-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ed0509b22bbee7c35f206fd756dbd63577f2ac8",
+  "prompts": {},
+  "sessions": {
+    "s_2b0f278cd4e665": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25208-d218-70fe-8688-567a30a6a541",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Jory Clements <jory.clements@betterup.co>"
+    }
+  }
+}
