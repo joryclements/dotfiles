@@ -1,0 +1,22 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "chrome-devtools": {
+      "description": "Drive a Chrome browser for QA of the local BetterUp app: navigate, click, fill forms, snapshots, screenshots, console and network capture.",
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.15.0",
+        "--isolated",
+        "--acceptInsecureCerts",
+        "--idleTimeout",
+        "30m"
+      ],
+      "env": {
+        "CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS": "1",
+        "CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS": "1"
+      },
+      "exposure": "deferred"
+    }
+  }
+}

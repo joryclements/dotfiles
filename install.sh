@@ -40,20 +40,24 @@ PRIVATE_SKILLS_REPO="joryclements/claude-skills"
 
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
 
-if ! command -v claude >/dev/null 2>&1; then
-  echo "dotfiles: claude CLI not on PATH, skipping plugin install"
-  exit 0
+# Only the Claude Code steps need the claude CLI; everything else (pi, herdr,
+# shell) must still run on a machine that has moved to pi.
+HAVE_CLAUDE=false
+command -v claude >/dev/null 2>&1 && HAVE_CLAUDE=true
+
+if $HAVE_CLAUDE; then
+  for entry in "${PLUGINS[@]}"; do
+    read -r source plugin <<<"$entry"
+
+    echo "dotfiles: adding marketplace $source"
+    claude plugin marketplace add "$source" || true
+
+    echo "dotfiles: installing plugin $plugin"
+    claude plugin install "$plugin" --scope user || true
+  done
+else
+  echo "dotfiles: claude CLI not on PATH, skipping Claude Code plugin install"
 fi
-
-for entry in "${PLUGINS[@]}"; do
-  read -r source plugin <<<"$entry"
-
-  echo "dotfiles: adding marketplace $source"
-  claude plugin marketplace add "$source" || true
-
-  echo "dotfiles: installing plugin $plugin"
-  claude plugin install "$plugin" --scope user || true
-done
 
 # ccstatusline widget config — the statusLine command merged into settings.json
 # below reads this, so copying it keeps pods rendering the same line as local.
@@ -64,6 +68,79 @@ if [ -f "$SCRIPT_DIR/ccstatusline/settings.json" ]; then
   cp "$SCRIPT_DIR/ccstatusline/settings.json" "$HOME/.config/ccstatusline/settings.json" || true
   echo "dotfiles: installed ccstatusline config"
 fi
+
+# pi extensions — global extensions load from ~/.pi/agent/extensions/.
+# Clobber per file, never the whole dir: it also holds extensions installed by
+# other tools (git-ai) that this repo knows nothing about.
+if [ -d "$SCRIPT_DIR/pi/extensions" ]; then
+  mkdir -p "$HOME/.pi/agent/extensions"
+  for ext in "$SCRIPT_DIR/pi/extensions"/*.ts; do
+    [ -f "$ext" ] || continue
+    cp "$ext" "$HOME/.pi/agent/extensions/" || true
+    echo "dotfiles: installed pi extension $(basename "$ext")"
+  done
+  # Superseded by statusline.ts; two footer extensions would fight.
+  rm -f "$HOME/.pi/agent/extensions/git-changes.ts" || true
+fi
+
+# pi themes — dark-daltonized matches the Claude Code theme of the same name.
+if [ -d "$SCRIPT_DIR/pi/themes" ]; then
+  mkdir -p "$HOME/.pi/agent/themes"
+  cp "$SCRIPT_DIR/pi/themes"/*.json "$HOME/.pi/agent/themes/" 2>/dev/null || true
+  echo "dotfiles: installed pi themes"
+fi
+
+# pi MCP servers (Chrome DevTools for browser QA). Seed only when absent: a
+# user-level mcp.json may hold servers added by hand that this repo must keep.
+if [ -f "$SCRIPT_DIR/pi/mcp.json" ] && [ ! -e "$HOME/.pi/agent/mcp.json" ]; then
+  mkdir -p "$HOME/.pi/agent"
+  cp "$SCRIPT_DIR/pi/mcp.json" "$HOME/.pi/agent/mcp.json" || true
+  echo "dotfiles: installed pi mcp.json"
+fi
+
+# i-have-adhd ships a native pi package; its flag file lives in pi's agent dir,
+# separate from the Claude Code one in ALWAYS_ON_FLAGS.
+if command -v pi >/dev/null 2>&1; then
+  pi install git:github.com/ayghri/i-have-adhd || true
+  mkdir -p "$HOME/.pi/agent"
+  touch "$HOME/.pi/agent/.i-have-adhd-always" || true
+  echo "dotfiles: installed i-have-adhd for pi (always on)"
+fi
+
+# pi preferences that match the Claude Code ones (theme, thinking effort).
+# Merge in place: the BetterUp toolkit owns the rest of this file.
+python3 - "$HOME/.pi/agent/settings.json" <<'PY' || true
+import json, os, sys, tempfile
+
+path = sys.argv[1]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except FileNotFoundError:
+    data = {}
+
+wanted = {
+    "theme": "dark-daltonized",
+    "defaultThinkingLevel": "medium",
+}
+wanted_models = {
+    "anthropic/claude-fable-5-1": "high",
+    "anthropic/claude-opus-5": "high",
+}
+levels = data.get("modelThinkingLevels", {})
+if all(data.get(k) == v for k, v in wanted.items()) and all(levels.get(k) == v for k, v in wanted_models.items()):
+    sys.exit(0)
+
+data.update(wanted)
+data["modelThinkingLevels"] = {**levels, **wanted_models}
+os.makedirs(os.path.dirname(path), exist_ok=True)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+with os.fdopen(fd, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print("dotfiles: set pi theme and thinking levels")
+PY
 
 # ~/.zshenv — puts mise's shims (npm, npx, yarn) on PATH for every zsh, so the
 # ccstatusline command below and npx-based MCP servers can start from a pod SSH
@@ -117,8 +194,19 @@ fi
 if command -v gh >/dev/null 2>&1; then
   SKILLS_TMP="$(mktemp -d)"
   if gh repo clone "$PRIVATE_SKILLS_REPO" "$SKILLS_TMP/repo" -- --depth 1 --quiet 2>/dev/null; then
+    # Global instructions, shared by pi (AGENTS.md) and Claude Code (CLAUDE.md
+    # links to it). Private repo because they name internal repos and workflows.
+    if [ -f "$SKILLS_TMP/repo/AGENTS.md" ]; then
+      mkdir -p "$HOME/.pi/agent" "$CLAUDE_DIR"
+      cp "$SKILLS_TMP/repo/AGENTS.md" "$HOME/.pi/agent/AGENTS.md" || true
+      ln -sfn "$HOME/.pi/agent/AGENTS.md" "$CLAUDE_DIR/CLAUDE.md" || true
+      echo "dotfiles: installed global AGENTS.md"
+    fi
     if [ -d "$SKILLS_TMP/repo/skills" ]; then
-      mkdir -p "$CLAUDE_DIR/skills"
+      # ~/.agents/skills is the shared Agent Skills location pi reads; Claude
+      # Code gets a symlink per skill because it only reads its own dir.
+      SKILLS_DIR="$HOME/.agents/skills"
+      mkdir -p "$SKILLS_DIR" "$CLAUDE_DIR/skills"
       # Sync per skill, never the whole skills dir: it also holds symlinks to
       # locally-installed skills (git-ai, herdr) that this repo knows nothing
       # about and must not disturb. --delete is scoped to one skill dir so a
@@ -129,13 +217,16 @@ if command -v gh >/dev/null 2>&1; then
       for skill in "$SKILLS_TMP/repo/skills"/*/; do
         [ -d "$skill" ] || continue
         name="$(basename "$skill")"
-        dest="$CLAUDE_DIR/skills/$name"
+        dest="$SKILLS_DIR/$name"
         mkdir -p "$dest"
         if command -v rsync >/dev/null 2>&1; then
           rsync -a --checksum --delete "$skill" "$dest/" || true
         else
           cp -R "$skill." "$dest/" || true
         fi
+        # Older installs put a real copy here; replace it with the link.
+        [ -L "$CLAUDE_DIR/skills/$name" ] || rm -rf "$CLAUDE_DIR/skills/$name"
+        ln -sfn "$dest" "$CLAUDE_DIR/skills/$name" || true
         echo "dotfiles: installed skill $name"
       done
     fi
@@ -149,6 +240,8 @@ if command -v gh >/dev/null 2>&1; then
   # DevPod-run install is fine and a hand-run `./install.sh` hangs.
   rm -rf "$SKILLS_TMP" || true
 fi
+
+$HAVE_CLAUDE || exit 0
 
 mkdir -p "$CLAUDE_DIR"
 for flag in "${ALWAYS_ON_FLAGS[@]}"; do
