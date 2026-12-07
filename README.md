@@ -19,15 +19,23 @@ Takes effect on the next `bin/dpod create` / `rebuild`. Verify in a fresh pod wi
 
 - **Claude Code plugins** — installs a chosen set, and switches on the ones gated
   behind a flag file.
+- **pi status line** — a pi extension that draws the same three-line footer as
+  ccstatusline in Claude Code: model, tokens, branch and changes; cost and
+  5-hour / weekly plan usage; context bar. Runs even where `claude` is absent.
+- **pi preferences** — the `dark-daltonized` theme, medium thinking (high for
+  the models set high in Claude Code), and i-have-adhd's native pi package with
+  always-on mode.
 - **herdr config** — seeds `mouse_capture` so drag-select copy works in nested
   herdr panes.
 - **Herdr desktop app** — terminals the app opens on a pod (through herdr-core)
   start as a plain shell, not a nested herdr. SSH logins still start herdr.
 - **herdr-plugins helper** — a small CLI on your `PATH` to check and update your
   installed herdr plugins.
-- **Personal skills** — copies the skills from a *private* companion repo into
-  `~/.claude/skills/`, so skills whose content can't be public still reach every
-  pod.
+- **Personal skills and global instructions** — copies the skills from a
+  *private* companion repo into `~/.agents/skills/` (read by pi, linked into
+  `~/.claude/skills/`), and its `AGENTS.md` to `~/.pi/agent/AGENTS.md` (linked
+  as `~/.claude/CLAUDE.md`), so content that can't be public still reaches
+  every pod.
 
 <details>
 <summary><strong>How this survives across pods</strong></summary>
