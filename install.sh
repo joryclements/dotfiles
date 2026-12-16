@@ -98,6 +98,46 @@ if [ -f "$SCRIPT_DIR/pi/mcp.json" ] && [ ! -e "$HOME/.pi/agent/mcp.json" ]; then
   echo "dotfiles: installed pi mcp.json"
 fi
 
+# pi-slack: read-only Slack MCP. Merge the server entry instead of seeding the
+# whole file, because mcp.json above is only written when absent. The token is
+# never in this repo: the entry references ${SLACK_MCP_XOXP_TOKEN}, which comes
+# from the workspace .env.devpod. Pi skips the server while it is unset.
+if command -v pi >/dev/null 2>&1; then
+  pi install npm:@betterup/pi-slack || true
+  python3 - "$HOME/.pi/agent/mcp.json" <<'PY' || true
+import json, os, sys, tempfile
+
+path = sys.argv[1]
+try:
+    with open(path) as f:
+        data = json.load(f)
+except FileNotFoundError:
+    data = {}
+
+servers = data.setdefault("mcpServers", {})
+if "slack" in servers:
+    sys.exit(0)
+
+servers["slack"] = {
+    "command": "node",
+    "args": [
+        "~/.pi/agent/npm/node_modules/@betterup/pi-slack/node_modules/slack-mcp-server/bin/index.js",
+        "--transport",
+        "stdio",
+    ],
+    "env": {"SLACK_MCP_XOXP_TOKEN": "${SLACK_MCP_XOXP_TOKEN}"},
+    "exposure": "codemode",
+}
+os.makedirs(os.path.dirname(path), exist_ok=True)
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+with os.fdopen(fd, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+os.replace(tmp, path)
+print("dotfiles: added slack server to pi mcp.json")
+PY
+fi
+
 # i-have-adhd ships a native pi package; its flag file lives in pi's agent dir,
 # separate from the Claude Code one in ALWAYS_ON_FLAGS.
 if command -v pi >/dev/null 2>&1; then
