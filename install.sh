@@ -83,6 +83,13 @@ if [ -d "$SCRIPT_DIR/pi/extensions" ]; then
   rm -f "$HOME/.pi/agent/extensions/git-changes.ts" || true
 fi
 
+# pi prompt templates (slash commands such as /code-review). Clobber per file.
+if [ -d "$SCRIPT_DIR/pi/prompts" ]; then
+  mkdir -p "$HOME/.pi/agent/prompts"
+  cp "$SCRIPT_DIR/pi/prompts"/*.md "$HOME/.pi/agent/prompts/" 2>/dev/null || true
+  echo "dotfiles: installed pi prompt templates"
+fi
+
 # pi themes — dark-daltonized matches the Claude Code theme of the same name.
 if [ -d "$SCRIPT_DIR/pi/themes" ]; then
   mkdir -p "$HOME/.pi/agent/themes"
