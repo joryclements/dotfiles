@@ -1,0 +1,14 @@
+install.sh
+  h_540bfcc9722775 101-140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c0d22a453279526a9baaa66ee405f23dc8e74e9",
+  "prompts": {},
+  "humans": {
+    "h_540bfcc9722775": {
+      "author": "Jory Clements <jory.clements@betterup.co>"
+    }
+  }
+}
