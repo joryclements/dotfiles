@@ -208,6 +208,15 @@ if [ -n "$HC_GUARD" ] && [ -r /usr/local/share/dpod-tmux-autostart.sh ] \
   echo "dotfiles: added the herdr-core guard to ~/.zshenv"
 fi
 
+# Same for the pi-slack token loader: pods seeded before it keep their old
+# ~/.zshenv, so append it when missing.
+SLACK_LOADER="$(grep -m1 'export SLACK_MCP_XOXP_TOKEN=' "$SCRIPT_DIR/zsh/zshenv" 2>/dev/null || true)"
+if [ -n "$SLACK_LOADER" ] && [ -f "$HOME/.zshenv" ] \
+  && ! grep -qF 'SLACK_MCP_XOXP_TOKEN' "$HOME/.zshenv"; then
+  printf '\n%s\n' "$SLACK_LOADER" >> "$HOME/.zshenv" || true
+  echo "dotfiles: added the pi-slack token loader to ~/.zshenv"
+fi
+
 # herdr config — the image seeds none, so without this every pod defaults to
 # mouse_capture = true and drag-select stops copying out of nested herdr panes.
 # Seed only when absent, unlike the clobbering copy above: a fresh pod has no
