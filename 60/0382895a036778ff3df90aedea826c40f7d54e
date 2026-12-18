@@ -1,0 +1,21 @@
+install.sh
+  s_be2ff1039e41ef::t_90a0cf448e84b5 211-219
+zsh/zshenv
+  s_be2ff1039e41ef::t_bb8a8b67f1bf4e 17-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "600382895a036778ff3df90aedea826c40f7d54e",
+  "prompts": {},
+  "sessions": {
+    "s_be2ff1039e41ef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "s_be2ff1039e41ef",
+        "model": "unknown"
+      },
+      "human_author": "Jory Clements <jory.clements@betterup.co>"
+    }
+  }
+}
