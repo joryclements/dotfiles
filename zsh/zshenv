@@ -14,3 +14,8 @@
 # logins still get herdr. The autostart-script check keeps this a no-op on a
 # laptop, where exporting DPOD_MULTIPLEXER=none would leak into `bin/dpod create`.
 [ -n "${HC_TERMINAL_ID-}" ] && [ -r /usr/local/share/dpod-tmux-autostart.sh ] && export DPOD_MULTIPLEXER=none
+
+# pi-slack reads its token from the environment (~/.pi/agent/mcp.json uses
+# ${SLACK_MCP_XOXP_TOKEN}). The token lives only in the pod's .env.devpod, which
+# no shell loads, so read that one variable from it. No token is kept here.
+[ -r "$HOME/workspaces/betterup-monolith/.env.devpod" ] && export SLACK_MCP_XOXP_TOKEN="$(sed -n 's/^\(export \)\{0,1\}SLACK_MCP_XOXP_TOKEN=//p' "$HOME/workspaces/betterup-monolith/.env.devpod" | head -1 | tr -d "\"'")"
